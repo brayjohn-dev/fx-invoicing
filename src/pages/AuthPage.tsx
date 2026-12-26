@@ -1,10 +1,18 @@
 import { useState } from 'react';
 import { supabase } from '../lib/supabase';
 
+function normalizeAuthEmail(identifier: string): string {
+  const trimmed = identifier.trim();
+  if (!trimmed.includes('@')) {
+    return `${trimmed.toLowerCase()}@fxinvoicing.com`;
+  }
+  return trimmed;
+}
+
 export function AuthPage() {
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [fullName, setFullName] = useState('');
-  const [email, setEmail] = useState('');
+  const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -16,19 +24,21 @@ export function AuthPage() {
     setMessage('');
     setLoading(true);
 
+    const authEmail = normalizeAuthEmail(identifier);
+
     try {
       if (mode === 'login') {
         const { error: signInErr } = await supabase.auth.signInWithPassword({
-          email: email.trim(),
+          email: authEmail,
           password,
         });
         if (signInErr) throw signInErr;
       } else {
         const { data, error: signUpErr } = await supabase.auth.signUp({
-          email: email.trim(),
+          email: authEmail,
           password,
           options: {
-            data: { full_name: fullName.trim() },
+            data: { full_name: fullName.trim() || identifier.trim() },
           },
         });
         if (signUpErr) throw signUpErr;
@@ -98,13 +108,13 @@ export function AuthPage() {
           )}
 
           <div className="form-field">
-            <label className="form-label">Email Address</label>
+            <label className="form-label">Username or Email</label>
             <input
-              type="email"
+              type="text"
               className="input"
-              placeholder="you@company.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              placeholder="fx_admin or you@company.com"
+              value={identifier}
+              onChange={(e) => setIdentifier(e.target.value)}
               required
             />
           </div>
